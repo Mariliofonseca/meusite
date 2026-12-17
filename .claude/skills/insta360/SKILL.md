@@ -40,14 +40,16 @@ good for quick tests), `--crf` (default 18), `--preset`, `--interp`.
 2. `info` the first file to confirm the layout was detected. Supported:
    both lenses side by side in one stream, two video streams in one file,
    lenses stacked, or older `_00_` + `_10_` file pairs.
-3. **Calibrate once per camera** (the X6 defaults in `config.json`/script are
-   unverified starting values): run `calibrate` on a photo or a video with
+3. **Calibration.** `config.json` holds fov=195, roll=0, checked on real X6
+   files (Dec 2026): seams line up for FOV 193–197 and break from ~199. If
+   another camera is used, or seams look off, run `calibrate` on a photo or a video with
    detail near the lens edges, then open the resulting `_calibracao.jpg` with
    the Read tool. Pick the FOV where straight lines stay straight and objects
    crossing the two seams (at 25% and 75% of the width) line up without a
    break or duplicated strip. Narrow the range around the best value and
    repeat. Then check orientation in the same image:
-   - upside down → `--roll 180`
+   - upside down → `--roll 180`. This depends on how the camera was mounted
+     (e.g. hanging from a car roof), so pass it per file instead of saving it
    - main subject not centred → `--yaw 90` / `-90` / `180`
    - front and back look swapped/mirrored → `--swap`
    Save with `config` so later runs use it, and tell the user the values.
@@ -63,6 +65,10 @@ good for quick tests), `--crf` (default 18), `--preset`, `--interp`.
   FlowState stabilisation and horizon levelling from the gyro data. None of
   those are applied here, so seams may be visible on close objects and
   handheld video is not stabilised.
+- No gyro data is used: a tilted camera gives a tilted/wavy horizon. A
+  constant tilt can be partly corrected with `--pitch` / `--roll`.
+- Memory: a 120 MP X6 photo needs ~4.3 GB with `linear` and ~14 GB with
+  `lanczos`; the script falls back to `linear` automatically when RAM is short.
 - `.dng` (RAW photos) is not handled; `.insp` only.
 - `--raw` just renames/remuxes. The result is the two fisheye circles side by
   side, not a 360 image.

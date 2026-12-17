@@ -163,7 +163,37 @@ def dims(out_w: int) -> tuple[int, int]:
     return out_w, out_w // 2
 
 
+def available_memory() -> int:
+    try:
+        for line in Path("/proc/meminfo").read_text().splitlines():
+            if line.startswith("MemAvailable:"):
+                return int(line.split()[1]) * 1024
+    except OSError:
+        pass
+    return 8 * 1024**3
+
+
+# v360 keeps a remap table per output pixel. Measured on a 120 MP X6 photo:
+# linear ~36 bytes/pixel (4.3 GB); cubic/lanczos (4x4 kernels) ~115 bytes/pixel.
+_BYTES_PER_PX = {"near": 12, "linear": 40, "cubic": 120, "lanczos": 120, "spline16": 120}
+
+
+def safe_interp(want: str, out_w: int) -> str:
+    w, h = dims(out_w)
+    budget = 0.7 * available_memory()
+    if w * h * _BYTES_PER_PX.get(want, 120) <= budget:
+        return want
+    for alt in ("linear", "near"):
+        if w * h * _BYTES_PER_PX[alt] <= budget:
+            print(f"aviso: memória insuficiente para interp={want} em {w}x{h}; usando {alt}.",
+                  file=sys.stderr)
+            return alt
+    die(f"memória insuficiente para gerar {w}x{h}; use --width menor.")
+    raise AssertionError
+
+
 def v360(cfg: dict, out_w: int, interp: str) -> str:
+    interp = safe_interp(interp, out_w)
     out_w, out_h = dims(out_w)
     fov = cfg["fov"]
     return (f"v360=input=dfisheye:output=equirect:ih_fov={fov}:iv_fov={fov}"
